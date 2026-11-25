@@ -947,6 +947,14 @@
             return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
         }
 
+        function syncNativeStudyStatus() {
+            if (window.AndroidBridge && typeof window.AndroidBridge.syncStudyDate === 'function') {
+                try {
+                    window.AndroidBridge.syncStudyDate(appState.lastQuestionDate || '', appState.dailyStreak || 0);
+                } catch (e) {}
+            }
+        }
+
         function recordQuestionSolvedToday() {
             const today = getTodayDateString();
             if (appState.lastQuestionDate !== today) {
@@ -955,6 +963,7 @@
             } else {
                 appState.todaySolvedCount += 1;
             }
+            syncNativeStudyStatus();
         }
 
         function updateDailyStreakOnComplete() {
@@ -1747,15 +1756,21 @@
         let orderBank = [];
         let orderSelected = [];
         let charMoodIdx = 0;
-        let nudgeLevel = 0;
+        function getHourlyNudgeIndex() {
+            const h = new Date().getHours();
+            if (h >= 23) return 4; // 11 PM: cry
+            if (h >= 19) return h - 19; // 7 PM (0) -> 10 PM (3)
+            return 0;
+        }
+        let nudgeLevel = getHourlyNudgeIndex();
         let lastAutoNudgeDate = null;
 
         const NUDGE_STAGES = [
-            { mood: 'nudge', title: '🦊 오늘 아직 0문제!', body: '키츠네 쌤이 기다려요. 1문제만 가볍게 풀어볼까요?' },
-            { mood: 'nudge_pout', title: '🦊 흥! 하루 1문제 약속 잊으셨죠?', body: '볼이 빵빵해졌어요! 지금 바로 일본어 동사 하나만 풀어요.' },
-            { mood: 'nudge_plead', title: '🥺 제발 1문제만 풀고 가세요...', body: '키츠네 쌤이 초롱초롱한 눈으로 기다리고 있어요!' },
-            { mood: 'shocked', title: '💦 이러다 연속 학습 기록이 끊겨요!', body: '지금 1분만 투자하면 오늘 학습 목표 달성!' },
-            { mood: 'cry', title: '😭 키츠네 쌤이 서운해서 울고 있어요!', body: '어서 들어와서 키츠네 쌤을 달래주세요!' }
+            { mood: 'nudge', title: '🦊 [오후 7시] 오늘 아직 0문제!', body: '키츠네 쌤이 기다려요. 1문제만 가볍게 풀어볼까요?' },
+            { mood: 'nudge_pout', title: '😤 [오후 8시] 흥! 하루 1문제 약속 잊으셨죠?', body: '볼이 빵빵해졌어요! 지금 바로 일본어 하나만 풀어요.' },
+            { mood: 'nudge_plead', title: '🥺 [오후 9시] 제발 1문제만 풀고 가세요...', body: '키츠네 쌤이 초롱초롱한 눈으로 기다리고 있어요!' },
+            { mood: 'shocked', title: '💦 [오후 10시] 연속 학습 기록이 끊기기 직전!', body: '자기 전에 1분만 투자하면 오늘 목표 달성!' },
+            { mood: 'cry', title: '😭 [오후 11시] 키츠네 쌤이 결국 울고 있어요!', body: '오늘의 마지막 알림! 어서 들어와서 달래주세요!' }
         ];
 
         function sendSystemNotification(title, body) {
@@ -2885,6 +2900,7 @@
         window.onload = function () {
             initVoices();
             updateSoundIcons();
+            syncNativeStudyStatus();
             showScreen('hub');
         };
     </script>
