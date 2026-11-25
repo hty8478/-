@@ -355,21 +355,26 @@
     <!-- ========================================================= -->
     <main id="hub-screen" class="flex-1 w-full max-w-xl mx-auto px-3 sm:px-4 pt-1 pb-28 sm:pb-12">
 
-        <!-- Compact Daily Nudge Bar -->
+        <!-- Compact Daily Nudge Bar with System Notification Trigger -->
         <section id="daily-nudge-banner" class="hidden bg-gradient-to-r from-[#FFF0F0] to-[#FFF7ED] rounded-2xl border-2 border-[#FF8A65] border-b-4 px-3.5 py-3 mb-3 shadow-sm">
-            <div class="flex items-center justify-between gap-2.5">
-                <div class="flex items-center gap-2.5 min-w-0">
+            <div class="flex items-center justify-between gap-2">
+                <div onclick="triggerNudgeAlert(true)" class="flex items-center gap-2.5 min-w-0 cursor-pointer">
                     <span class="w-9 h-9 rounded-xl bg-[#FF4B4B] text-white flex items-center justify-center flex-shrink-0">
                         <i class="fa-solid fa-bell text-sm"></i>
                     </span>
                     <div class="min-w-0">
-                        <div class="text-[11px] font-black text-red-600">오늘 아직 0문제!</div>
-                        <p class="text-xs font-bold text-gray-700 truncate">키츠네 쌤이 기다려요. 1문제만 풀어볼까요?</p>
+                        <div id="nudge-banner-title" class="text-[11px] font-black text-red-600">오늘 아직 0문제!</div>
+                        <p id="nudge-banner-desc" class="text-xs font-bold text-gray-700 truncate">키츠네 쌤이 기다려요. 1문제만 풀어볼까요?</p>
                     </div>
                 </div>
-                <button onclick="startRecommendedQuickQuiz()" class="btn-3d btn-3d-red px-3 py-2 rounded-xl font-black text-xs whitespace-nowrap flex-shrink-0">
-                    바로 풀기
-                </button>
+                <div class="flex items-center gap-1.5 flex-shrink-0">
+                    <button onclick="triggerNudgeAlert(true)" class="btn-3d btn-3d-white px-2.5 py-2 rounded-xl font-black text-[11px] text-orange-600" title="휴대폰 시스템 알림으로 독촉받기">
+                        <i class="fa-solid fa-paper-plane"></i>
+                    </button>
+                    <button onclick="startRecommendedQuickQuiz()" class="btn-3d btn-3d-red px-3 py-2 rounded-xl font-black text-xs whitespace-nowrap">
+                        바로 풀기
+                    </button>
+                </div>
             </div>
         </section>
 
@@ -1091,6 +1096,20 @@
                 eyesSvg = `<ellipse cx="42" cy="53" rx="7.2" ry="8.2" fill="#2D1E17" /><ellipse cx="78" cy="53" rx="7.2" ry="8.2" fill="#2D1E17" /><circle cx="39" cy="49" r="3" fill="#FFFFFF" /><circle cx="75" cy="49" r="3" fill="#FFFFFF" /><circle cx="44" cy="56" r="1.5" fill="#FFFFFF"/><circle cx="80" cy="56" r="1.5" fill="#FFFFFF"/>`;
                 mouthSvg = `<circle cx="60" cy="73" r="3.2" fill="#2D1E17" />`;
                 fxSvg = `<circle cx="102" cy="36" r="2.2" fill="#FF4B4B"/><circle cx="108" cy="30" r="3" fill="#FF4B4B"/>`;
+            } else if (mood === 'nudge_pout') {
+                // Pouting / Sulky cheeks expression
+                browsSvg = `<path d="M34 45 L49 49" stroke="#2D1E17" stroke-width="2.8" stroke-linecap="round"/><path d="M86 45 L71 49" stroke="#2D1E17" stroke-width="2.8" stroke-linecap="round"/>`;
+                eyesSvg = `<ellipse cx="42" cy="54" rx="6" ry="5" fill="#2D1E17"/><circle cx="40" cy="52" r="2" fill="#FFFFFF"/><ellipse cx="78" cy="54" rx="6" ry="5" fill="#2D1E17"/><circle cx="76" cy="52" r="2" fill="#FFFFFF"/>`;
+                mouthSvg = `<path d="M54 73 Q60 69 66 73" stroke="#2D1E17" stroke-width="2.8" fill="none" stroke-linecap="round"/>`;
+                fxSvg = `<path d="M98 28 L104 22 M103 33 L110 30" stroke="#EF4444" stroke-width="2.5" stroke-linecap="round"/>`;
+                blushOpacity = '0.95';
+            } else if (mood === 'nudge_plead') {
+                // Big teary puppy-eyes pleading expression
+                browsSvg = `<path d="M33 47 Q41 42 48 45" stroke="#2D1E17" stroke-width="2.5" fill="none"/><path d="M87 47 Q79 42 72 45" stroke="#2D1E17" stroke-width="2.5" fill="none"/>`;
+                eyesSvg = `<ellipse cx="42" cy="53" rx="7.8" ry="8.8" fill="#2D1E17"/><ellipse cx="78" cy="53" rx="7.8" ry="8.8" fill="#2D1E17"/><circle cx="39" cy="49" r="3.4" fill="#FFFFFF"/><circle cx="75" cy="49" r="3.4" fill="#FFFFFF"/><circle cx="45" cy="57" r="1.8" fill="#FFFFFF"/><circle cx="81" cy="57" r="1.8" fill="#FFFFFF"/>`;
+                mouthSvg = `<path d="M55 72 Q60 76 65 72" stroke="#2D1E17" stroke-width="2.4" fill="none" stroke-linecap="round"/>`;
+                fxSvg = `<path d="M34 61 Q31 67 34 69 Q37 67 34 61 Z" fill="#38BDF8"/><path d="M86 61 Q83 67 86 69 Q89 67 86 61 Z" fill="#38BDF8"/>`;
+                blushOpacity = '0.85';
             }
 
             let glassesSvg = '';
@@ -1728,6 +1747,61 @@
         let orderBank = [];
         let orderSelected = [];
         let charMoodIdx = 0;
+        let nudgeLevel = 0;
+        let lastAutoNudgeDate = null;
+
+        const NUDGE_STAGES = [
+            { mood: 'nudge', title: '🦊 오늘 아직 0문제!', body: '키츠네 쌤이 기다려요. 1문제만 가볍게 풀어볼까요?' },
+            { mood: 'nudge_pout', title: '🦊 흥! 하루 1문제 약속 잊으셨죠?', body: '볼이 빵빵해졌어요! 지금 바로 일본어 동사 하나만 풀어요.' },
+            { mood: 'nudge_plead', title: '🥺 제발 1문제만 풀고 가세요...', body: '키츠네 쌤이 초롱초롱한 눈으로 기다리고 있어요!' },
+            { mood: 'shocked', title: '💦 이러다 연속 학습 기록이 끊겨요!', body: '지금 1분만 투자하면 오늘 학습 목표 달성!' },
+            { mood: 'cry', title: '😭 키츠네 쌤이 서운해서 울고 있어요!', body: '어서 들어와서 키츠네 쌤을 달래주세요!' }
+        ];
+
+        function sendSystemNotification(title, body) {
+            // 1) Native Android WebView APK Bridge
+            if (window.AndroidBridge && typeof window.AndroidBridge.sendNudgeNotification === 'function') {
+                try {
+                    window.AndroidBridge.sendNudgeNotification(title, body);
+                    return true;
+                } catch (e) {}
+            }
+            // 2) Standard Browser / PWA Web Notification API
+            if ('Notification' in window) {
+                if (Notification.permission === 'granted') {
+                    try {
+                        new Notification(title, { body });
+                        return true;
+                    } catch (e) {}
+                } else if (Notification.permission !== 'denied') {
+                    Notification.requestPermission().then(perm => {
+                        if (perm === 'granted') {
+                            try { new Notification(title, { body }); } catch (e) {}
+                        }
+                    });
+                }
+            }
+            return false;
+        }
+
+        function triggerNudgeAlert(isManual = false) {
+            nudgeLevel = (nudgeLevel + 1) % NUDGE_STAGES.length;
+            const stage = NUDGE_STAGES[nudgeLevel];
+
+            const titleEl = document.getElementById('nudge-banner-title');
+            const descEl = document.getElementById('nudge-banner-desc');
+            if (titleEl) titleEl.textContent = stage.title;
+            if (descEl) descEl.textContent = stage.body;
+
+            // Update Kitsune mascot expression on the Hub path immediately
+            if (currentScreen === 'hub') renderHub(false);
+
+            const sent = sendSystemNotification(stage.title, stage.body);
+            if (isManual) {
+                playTone(540, 0.09, 'triangle');
+                showToast(sent ? `🔔 알림 전송: ${stage.title}` : `🔔 ${stage.title} — ${stage.body}`, true);
+            }
+        }
 
         const CHAR_ROOM_MOODS = [
             { mood: 'happy', quote: '"오늘도 함께 일본어 공부해서 기뻐요!"' },
@@ -2010,14 +2084,26 @@
         function returnToHub() { showScreen('hub'); }
         function selectUnit(stageId) { appState.selectedUnitId = stageId; saveState(); renderHub(); }
 
-        function renderHub() {
+        function renderHub(allowAutoNotify = true) {
             updateHeaderStats();
             const today = getTodayDateString();
             const hasStudiedToday = (appState.lastQuestionDate === today && appState.todaySolvedCount >= 1);
 
             const nudgeBanner = document.getElementById('daily-nudge-banner');
-            if (!hasStudiedToday) nudgeBanner.classList.remove('hidden');
-            else nudgeBanner.classList.add('hidden');
+            const curNudge = NUDGE_STAGES[nudgeLevel % NUDGE_STAGES.length];
+            if (!hasStudiedToday) {
+                nudgeBanner.classList.remove('hidden');
+                const tEl = document.getElementById('nudge-banner-title');
+                const dEl = document.getElementById('nudge-banner-desc');
+                if (tEl) tEl.textContent = curNudge.title;
+                if (dEl) dEl.textContent = curNudge.body;
+                if (allowAutoNotify && lastAutoNudgeDate !== today) {
+                    lastAutoNudgeDate = today;
+                    sendSystemNotification(curNudge.title, curNudge.body);
+                }
+            } else {
+                nudgeBanner.classList.add('hidden');
+            }
 
             // Wrong-Note Retry Banner
             const validWrongs = appState.wrongQuestionIds.filter(id => QUESTION_MAP[id]);
@@ -2090,8 +2176,9 @@
                     ? `<div class="start-callout absolute -top-9 left-1/2 -translate-x-1/2 bg-white text-[#3C3C3C] border-2 border-[#E5E5E5] px-3 py-1 rounded-xl text-xs font-black shadow-sm whitespace-nowrap z-10">시작! <span class="text-[#58CC02]">Day ${day}</span></div>`
                     : '';
 
+                const hubMascotMood = hasStudiedToday ? 'proud' : curNudge.mood;
                 const mascotSide = isCurrent
-                    ? `<div onclick="showScreen('character')" class="absolute -right-24 sm:-right-28 top-0 w-20 cursor-pointer mascot-float" title="캐릭터 방으로 이동">${getFoxSvgHtml(hasStudiedToday ? 'proud' : 'nudge')}</div>`
+                    ? `<div onclick="${hasStudiedToday ? "showScreen('character')" : "triggerNudgeAlert(true)"}" class="absolute -right-24 sm:-right-28 top-0 w-20 cursor-pointer mascot-float" title="${hasStudiedToday ? '캐릭터 방으로 이동' : '누르면 키츠네 쌤이 독촉 알림을 보냅니다'}">${getFoxSvgHtml(hubMascotMood)}</div>`
                     : '';
 
                 return `${weekBanner}
